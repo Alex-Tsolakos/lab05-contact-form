@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<title>Φόρμα Επικοινωνίας</title>
+<style>
+  body { font-family: Georgia, serif; margin: 30px; }
+  .box { width: 640px; border: 1px solid #263272; }
+  .box h2 { margin: 0; padding: 6px 10px; background: #263272; color: #fff; font-size: 16px; }
+  table { width: 100%; border-spacing: 8px; }
+  th { text-align: left; vertical-align: top; width: 140px; }
+  input[type=text], textarea { width: 95%; padding: 3px; }
+  .req { color: #263272; }
+  .error { color: #b00020; font-weight: bold; margin: 6px 10px; }
+  .buttons { text-align: center; padding: 15px 0; }
+  .buttons button, .buttons a.btn {
+    font: 14px Arial, sans-serif; padding: 4px 14px; margin: 0 10px;
+    border: 1px solid #888; background: #eee; color: #000; text-decoration: none; cursor: pointer;
+  }
+  #confirm { display: none; }         
+  #confirm td { padding: 2px 6px; }
+</style>
+</head>
+<body>
+
+<!-- ============ Εικόνα 1: Φόρμα επικοινωνίας ============ -->
+<div class="box" id="formBox">
+  <h2>Φόρμα Επικοινωνίας</h2>
+  <form id="contactForm" novalidate>
+    <table>
+      <tr><th>Ονοματεπώνυμο<span class="req">*</span></th>
+          <td><input type="text" id="fullname"></td></tr>
+      <tr><th>Τηλέφωνο</th>
+          <td><input type="text" id="phone"></td></tr>
+      <tr><th>E-mail<span class="req">*</span></th>
+          <td><input type="text" id="email"></td></tr>
+      <tr><th>Αίτημα, Ερώτημα<span class="req">*</span></th>
+          <td><textarea id="message" rows="5"></textarea></td></tr>
+    </table>
+    <p style="margin:10px">Τα πεδία με <span class="req">*</span> είναι υποχρεωτικά.</p>
+    <div class="error" id="errorMsg"></div>
+    <div class="buttons">
+      <button type="button" id="btnSend">ΑΠΟΣΤΟΛΗ</button>
+      <button type="reset" id="btnReset">ΤΡΟΠΟΠΟΙΗΣΗ</button>
+    </div>
+  </form>
+</div>
+
+<!-- ============ Εικόνα 2: Ενημέρωση πριν την αποστολή ============ -->
+<div class="box" id="confirm">
+  <h2>Είστε σίγουροι ότι θέλετε να αποστείλετε το παρακάτω μαιλ;</h2>
+  <table>
+    <tr><th>Ονοματεπώνυμο*:</th><td id="cName"></td></tr>
+    <tr><th>Τηλέφωνο:</th><td id="cPhone"></td></tr>
+    <tr><th>E-mail*:</th><td id="cEmail"></td></tr>
+    <tr><th>Αίτημα, Ερώτημα*:</th><td id="cMessage" style="white-space:pre-wrap"></td></tr>
+  </table>
+  <div class="buttons">
+    <a class="btn" id="linkSend" href="#">ΑΠΟΣΤΟΛΗ</a>
+    <a class="btn" id="linkCancel" href="#">ΑΚΥΡΩΣΗ</a>
+  </div>
+</div>
+
+<script>
+// Η διεύθυνση που θα παραλάβει το μήνυμα
+var TO_EMAIL = "alexandrost2004@gmail.com";
+var SUBJECT  = "αυτόματη φόρμα επικοινωνίας";
+
+function val(id) {
+  return document.getElementById(id).value.trim();
+}
+
+// Βήμα 1: έλεγχος υποχρεωτικών πεδίων
+function validate() {
+  var missing = [];
+  if (val("fullname") === "") missing.push("Ονοματεπώνυμο");
+  if (val("email") === "")    missing.push("E-mail");
+  if (val("message") === "")  missing.push("Αίτημα, Ερώτημα");
+
+  if (missing.length > 0) {
+    return "Παρακαλώ συμπληρώστε τα υποχρεωτικά πεδία: " + missing.join(", ") + ".";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) {
+    return "Το E-mail δεν έχει σωστή μορφή (π.χ. onoma@example.gr).";
+  }
+  return "";
+}
+
+// Βήμα 2: εμφάνιση ενημέρωσης με όσα συμπλήρωσε ο χρήστης
+function showConfirmation() {
+  document.getElementById("cName").textContent    = val("fullname");
+  document.getElementById("cPhone").textContent   = val("phone");
+  document.getElementById("cEmail").textContent   = val("email");
+  document.getElementById("cMessage").textContent = val("message");
+
+  // Βήμα 3: φτιάχνουμε το mailto: με προ-συμπληρωμένα τα στοιχεία.
+  var body =
+    "Ονοματεπώνυμο*: " + val("fullname") + "\r\n" +
+    "Τηλέφωνο: "       + val("phone")    + "\r\n" +
+    "E-mail*: "        + val("email")    + "\r\n\r\n" +
+    val("message");
+
+  document.getElementById("linkSend").href =
+    "mailto:" + TO_EMAIL +
+    "?subject=" + encodeURIComponent(SUBJECT) +
+    "&body="    + encodeURIComponent(body);
+
+  document.getElementById("formBox").style.display = "none";
+  document.getElementById("confirm").style.display = "block";
+}
+
+document.getElementById("btnSend").onclick = function () {
+  var error = validate();
+  document.getElementById("errorMsg").textContent = error;
+  if (error === "") showConfirmation();
+};
+
+// Βήμα 4: ΑΚΥΡΩΣΗ -> κρύβουμε την ενημέρωση, επιστρέφουμε στη φόρμα
+document.getElementById("linkCancel").onclick = function (e) {
+  e.preventDefault();
+  document.getElementById("confirm").style.display = "none";
+  document.getElementById("formBox").style.display = "block";
+};
+
+// Μετά την ΑΠΟΣΤΟΛΗ ανοίγει το πρόγραμμα email· η σελίδα μένει ως έχει.
+document.getElementById("btnReset").onclick = function () {
+  document.getElementById("errorMsg").textContent = "";
+};
+</script>
+</body>
+</html>
